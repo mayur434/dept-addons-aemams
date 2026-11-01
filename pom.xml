@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  DEPT Component Catalog - AEM as a Cloud Service (AEMaaCS). Branch "main".
+  DEPT Component Catalog - AEM 6.5 and AEM 6.5 LTS on Adobe Managed Services (AMS) / on-premise. Branch "aemams".
 
-  The "aemams" branch is this branch plus a change to <name>, <flavour> and the "AEM API" properties below, and nothing
-  else. Develop shared code on main, merge main into aemams, and run tools/check-branch-parity.sh.
+  This branch is "main" plus a change to <name>, <flavour> and the "AEM API" properties below, and nothing else. Do not
+  develop shared code here: develop on main, then merge main into this branch (tools/check-branch-parity.sh enforces it).
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -13,24 +13,27 @@
   <artifactId>dept-component-catalog.parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>DEPT Component Catalog (AEM as a Cloud Service)</name>
+  <name>DEPT Component Catalog (AEM 6.5 / 6.5 LTS, AMS)</name>
 
   <modules>
     <module>core</module>
   </modules>
 
   <properties>
-    <flavour>aemaacs</flavour>
+    <flavour>aemams</flavour>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Java 8 bytecode and API on both flavours: the shared sources must run wherever AEM 6.5 runs. -->
     <maven.compiler.release>8</maven.compiler.release>
 
-    <!-- AEM API: the platform lines. The "aemams" branch changes these, <name> and <flavour>, and nothing else. -->
+    <!-- AEM API: the platform lines. The "aemams" branch changes these, <name> and <flavour>, and nothing else.
+         Compiled against the OLDEST 6.5 API (6.5.0, the AEM archetype default) so the bundle's Import-Package ranges
+         stay as low as possible and resolve on every 6.5 service pack and on AEM 6.5 LTS (6.6.x). Newer ones are
+         compile-checked with the matrix option of tools/verify.sh -->
     <aem.api.groupId>com.adobe.aem</aem.api.groupId>
-    <aem.api.artifactId>aem-sdk-api</aem.api.artifactId>
-    <aem.api.version>2026.10.28871.20261009T211133Z-260900</aem.api.version>
-    <aem.api.classifier></aem.api.classifier>
+    <aem.api.artifactId>uber-jar</aem.api.artifactId>
+    <aem.api.version>6.5.0</aem.api.version>
+    <aem.api.classifier>apis</aem.api.classifier>
   </properties>
 
   <build>
