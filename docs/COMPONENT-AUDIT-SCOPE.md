@@ -1,25 +1,22 @@
 # Component Audit: scope and technical workflow (add-on 2, AEMaaCS only)
 
-Status: **DRAFT v4 for discussion**, 2026-11-27. Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md
+Status: **DRAFT v3 for discussion**, 2026-11-26. Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md
 sections 2 and 5.4) once confirmed. Where this file and ARCHITECTURE.md disagree, this file wins.
 
-Owner requirements (2026-11-26 / 27):
-1. **Two analyses per run**: a **Technical Audit** (developers, architects) and a **Business Summary** (account managers,
-   project managers, business owners: metrics).
-2. **Nothing real-time.** All processing in AEM back-end features (Sling Jobs, scheduled jobs, Inbox notifications).
-3. **No impact on the instance**; built once for every DEPT client.
-4. **Run cap per environment in OSGi config, enforced in the back end** (Stage 5 per day, Production 1 per 3 days).
-5. **Admin console**: every field self-explanatory, same layout as the Component Library Setup console, every validation
-   handled in the console, no functional error ever shown.
-6. **Housekeeping job** for every node the add-on stores, so the repository stays healthy.
-7. **VERY STRICT: every query backed by an index, and no processing of any kind on Publish.**
+Owner goals (2026-11-26):
+1. **Two analyses per run**: a **Technical Audit** (the extension's depth, for developers and architects) and a
+   **Business Summary** (metrics, for account managers, project managers and business owners).
+2. **Nothing real-time.** No analysis ever runs in a request thread. Everything is delegated to AEM back-end features
+   (Sling Jobs, Sling scheduled jobs, Inbox notifications, service users, repository storage); people get notified when it
+   is ready.
+3. **No impact on the instance.** Performance outranks speed of the report. Built once, used by every DEPT client.
 
 ## 1. Name and platform
 
 - **Component Audit** (console tile *Component Audit*; Java package `com.dept.addons.core.audit`; job topics
   `dept/addons/audit/*`).
-- **AEMaaCS only**, on branch `feature/component-audit` in `dept-addons-aemaacs`. `main` of both repositories is
-  untouched; nothing is merged into or verified on 6.5 until the owner decides.
+- **AEMaaCS only**, built on branch `feature/component-audit` in `dept-addons-aemaacs`. `main` of both repositories is
+  untouched, so `tools/check-parity.sh` keeps passing. Nothing is merged into or verified on 6.5 until the owner decides.
 
 ## 2. The two reports
 
@@ -27,12 +24,14 @@ Owner requirements (2026-11-26 / 27):
 | --- | --- | --- |
 | Readers | Developers, architects, tech leads | Account managers, project managers, business owners |
 | Language | AEM terms: resource types, paths, classifications | Plain words; no paths or resource types |
-| Content | Section 3 | Section 4 |
+| Content | Everything in section 3 (extension parity) | Metrics matrix, site matrix, health scores, trend, top actions (section 4) |
 | File | `Technical-Audit-<project>-<yyyy-mm-dd>.xlsx` (CSV + Markdown zip if POI cannot load) | `Business-Summary-<project>-<yyyy-mm-dd>.xlsx` + the same view in the console |
 | Notified group | `dept-addons-audit-tech` | `dept-addons-audit-business` |
-| Source | `analysis.json.gz` of the run | `summary.json` of the run (same analysis, so the numbers always agree) |
+| Source | `analysis.json.gz` of the run | `summary.json` of the run (computed from the same analysis, so the numbers always agree) |
 
-## 3. Technical Audit
+Both are produced by the same job run from the same data snapshot: there is no second read of the repository.
+
+## 3. Technical Audit (parity with the extension)
 
 Ported 1:1 from context.md Part 3; the extension's engine is the oracle (context.md Part 7): same content, same numbers.
 
@@ -45,15 +44,16 @@ Ported 1:1 from context.md Part 3; the extension's engine is the oracle (context
 | Pages | Template, components, fragments, unresolved components; **new from AEM:** published, last modified, live copy, language |
 | Templates | Editable and static, status, policies, allowed components, pages per template, unused, draft/disabled with pages, pages with no template |
 | Experience Fragments | Fragments, variants, where used, unused |
+| Content Fragments | By model, where referenced, unreferenced. **Opt-in** (section 6) |
+| Duplicates | File-hash similarity (threshold 50), exact / near, same-site / cross-site, which to keep, remediation text |
+| Cross-site reuse | Same component name across sites and how far they differ |
 | Unresolved references | Resource types and templates used by content but defined nowhere; legacy components in content |
-| Duplicates, cross-site reuse | **Kept** (owner, 2026-11-27; section 5.1) |
-| Recommendations | **No sheet**; one fixed action sentence per metric in the Business Summary (owner, 2026-11-27; section 5.2) |
+| Recommendations | The extension's 24 rules with verbatim text, minus rule 22 (Sling Model: no repository source, context.md D8) |
 
 ## 4. Business Summary
 
 **4.1 Metrics matrix** (one row per metric): Area · Metric · Value (count and %) · Status (Green / Amber / Red) ·
-Benchmark · Trend vs previous run · Business impact · Action · Effort (S / M / L). "Action" and "Effort" are fixed text
-per metric (section 5.2).
+Benchmark · Trend vs previous run · Business impact · Recommended action · Effort (S / M / L).
 
 | Area | Metrics | Default Amber / Red |
 | --- | --- | --- |
@@ -62,68 +62,29 @@ per metric (section 5.2).
 | Duplication | Exact duplicate pairs; near duplicates ≥ 80%; same component in several sites | > 0 / > 5 exact |
 | Templates | Templates; unused; static in use; pages without a template | static in use > 0 = Red |
 | Experience Fragments | Fragments; unused | > 20% / > 40% |
+| Content Fragments (opt-in) | Fragments; unreferenced; models with no fragments | > 20% / > 40% |
 | Cloud readiness | JSP components; classic dialogs; /libs overlays; deprecated foundation; old Core versions | any > 0 = Red (old Core = Amber) |
 | Content risk | Unresolved resource types; missing templates; disabled templates with pages | any > 0 = Red |
 | Governance | Unused components still allowed by policies; inheritance deeper than 3 | > 0 = Amber |
 
 **4.2 Site matrix**: rows = sites, columns = headline metrics. **4.3 Health score**: 0-100 per area and overall.
-Benchmarks are defaults, editable per client in the console.
+**4.4 Top 10 actions**: the highest-impact recommendations in plain words. Benchmarks and weights are defaults, editable
+per client in the console.
 
-## 5. Duplicates and recommendations (decided 2026-11-27)
+## 5. End-to-end technical workflow (for discussion)
 
-Owner decisions: **duplicate detection and cross-site reuse are kept**; **the Recommendations sheet is dropped**, and
-each Business Summary metric carries one fixed action sentence. The logic is recorded below for reference.
+### 5.1 Rules that hold at every step
 
-### 5.1 Duplicate detection (and cross-site reuse)
-
-**Logic (extension, `src/audit/duplicateDetector.ts`, context.md Part 3 section 6.2):**
-1. For each component, list its files (`.content.xml`, `.html`, `.jsp`, `.js`, `.css`, `.less`, `.scss`, `.json`), the
-   whole folder including dialogs and clientlibs.
-2. Normalise each file (line endings; in `.content.xml` drop titles, descriptions, group, super type, icon, dates, users,
-   namespaces) and take a SHA-256 fingerprint.
-3. Candidate pairs only, not every pair: components with the same folder name, or with an identical HTL/JSP script
-   (groups larger than 25 ignored). A component and its own versioned child are never paired.
-4. Similarity = files with the same fingerprint / all files of the pair. 100% = exact, ≥ threshold (50) = near;
-   same-site or cross-site. The copy to keep is the one used more.
-5. Cross-site reuse: components with the same name in several sites, and the share of identical files.
-
-**Cost:** reads only `/apps/<project>/components` (on Cloud Service `/apps` is part of the deployed code image, not the
-content store) and never reads content. For a project of about 50 components that is a few hundred small files: a
-fraction of a second of hashing. Pair comparison is bounded by step 3. **No measurable load; the content walk is where the
-cost is.**
-
-**Value:** it is the only source of the consolidation numbers (the most direct cost saving for a client) and of the
-Duplication row of the Business Summary.
-
-**Recommendation: keep it.** If dropped: no Duplicate Analysis or Cross-Site Reuse sheets, no Duplication area in the
-summary, and the "file fingerprint" read in stage 2 goes away.
-
-### 5.2 Recommendations
-
-**Logic (extension, `generateRecommendations`, context.md Part 3 section 6.3):** 24 fixed rules. Each is a filter over
-data the analysis already has (for example "classification is custom AND usage is unused"); when the filter matches at
-least one item it emits one row: category, impact (high / medium / low), finding with the count, a fixed recommendation
-text, and the affected items. No repository read, no learning, no weighting: a static rule table.
-
-**Cost:** none worth measuring (in-memory filters over the analysis).
-
-**Recommendation: drop the Recommendations sheet** (it repeats generic advice, as you say), **but keep one fixed "Action"
-sentence per metric in the Business Summary**, because account and project managers need to know what a Red means.
-That sentence lives in the metric definition; there is no rule engine. Rule 22 (Sling Model) is gone either way.
-
-## 6. End-to-end technical workflow
-
-### 6.1 Rules that hold at every step
-
-- **Request threads never analyse.** A request may only validate and enqueue a job, read a stored run record, or stream
-  a stored file.
-- **Author only** (section 9). Service user reads `/apps`, `/conf`, `/content`; writes only `/var/dept-addons/audit`.
-- **Each stage is its own job topic** in one queue; it reads the previous stage's stored output, writes its own and
-  enqueues the next. A failure or a pod restart retries only that stage. Every stage is idempotent.
+- **Request threads never analyse.** A request may only: validate and enqueue a job, read a stored run record, or stream a
+  stored file. Everything else is a Sling Job.
+- **Jobs run on Author only**, under a service user with read on `/apps`, `/conf`, `/content` and write only on
+  `/var/dept-addons/audit`.
+- **Each stage is its own job topic** in one queue. A stage reads the previous stage's stored output, writes its own, and
+  enqueues the next stage. A failure or a pod restart retries **only that stage**, not the whole run.
+- **Every stage is idempotent**: it overwrites its own output, so a retry is always safe.
 - **Every stage checks** the kill switch and `JobExecutionContext.isStopped()` between batches.
-- **Every query uses an index**, enforced with `OPTION(TRAVERSAL FAIL)` (section 9).
 
-### 6.2 Sequence
+### 5.2 Sequence
 
 ```mermaid
 sequenceDiagram
@@ -133,350 +94,230 @@ sequenceDiagram
     participant Sched as Sling scheduled job (cron)
     participant Queue as Sling Job queue "dept-addons-audit"<br/>ordered, 1 thread, MIN priority
     participant Jobs as Stage jobs (JobExecutor)
-    participant Repo as Oak repository (read-only)
-    participant Var as /var/dept-addons/audit
+    participant Repo as Oak repository (read-only walk)
+    participant Var as /var/dept-addons/audit/<project>/<runId>
     participant Inbox as AEM Inbox (TaskManager)
     actor Biz as Account / PM / business
     actor Tech as Developers / architects
 
-    Admin->>Servlet: POST run (project, options)
-    Sched-->>Queue: or: scheduled run in the off-peak window
-    Servlet->>Servlet: validate (same validator as the console), permission, kill switch
+    Admin->>Servlet: POST run (project, type, options)
+    Sched-->>Queue: or: cron fires in the off-peak window
+    Servlet->>Servlet: validate request, check permission, kill switch
     Servlet->>Var: run-cap pre-check (read quota ledger)
     alt cap reached
-        Servlet-->>Admin: 429, "next run allowed at ..." (nothing queued)
+        Servlet-->>Admin: 429 Too Many Requests, "next run allowed at ..." (nothing queued)
     end
     Servlet->>Var: create run record (QUEUED)
     Servlet->>Queue: add job audit/prepare
     Servlet-->>Admin: 202 Accepted, runId (no waiting)
 
     Queue->>Jobs: 1. prepare
-    Jobs->>Var: AUTHORITATIVE run-cap check + quota ledger entry (one atomic save)
+    Jobs->>Var: AUTHORITATIVE run-cap check + record run in quota ledger (one atomic save)
     alt cap reached or lock held
         Jobs->>Var: status REJECTED
         Jobs->>Inbox: Notification to requester: rejected, next allowed time
     end
-    Jobs->>Var: take lock, freeze settings + benchmarks, status RUNNING
+    Jobs->>Var: take lock, snapshot settings + benchmarks, status RUNNING
+    Jobs->>Repo: preflight: roots exist, rough size
     Jobs->>Queue: add audit/components
 
     Queue->>Jobs: 2. components
-    Jobs->>Repo: read /apps/<project>/components (ComponentManager, cq:dialog, files)
+    Jobs->>Repo: read /apps/<project>/components (ComponentManager, cq:dialog, nt:file hashes)
     Jobs->>Var: stage/components.json.gz
     Jobs->>Queue: add audit/content
 
-    Queue->>Jobs: 3. content (throttled, index-driven)
-    Jobs->>Repo: facet query: every sling:resourceType used under each site root + counts (custom index)
-    loop each resource type, each site partition
+    Queue->>Jobs: 3. content walk (throttled)
+    loop batches of pages
         Jobs->>Jobs: rate limit + JVM load/heap back-off, stop check
-        Jobs->>Repo: sling:resourceType = $rt query (custom index), OPTION(TRAVERSAL FAIL)
-        Jobs->>Var: append stage/usage.ndjson.gz, checkpoint
+        Jobs->>Repo: walk cq:Page tree, read jcr:content only (+ /conf templates, XFs)
+        Jobs->>Var: append stage/pages.ndjson.gz, checkpoint
     end
-    Jobs->>Repo: cq:template and fragmentVariationPath queries (custom index)
-    Jobs->>Repo: page list (OOTB cqPageLucene) + page properties (jcr:content node only) + /conf templates
-    Jobs->>Var: stage/pages.ndjson.gz
-    Jobs->>Queue: add audit/analyse
+    Jobs->>Queue: add audit/fragments (only if CF opt-in) else audit/analyse
 
+    Queue->>Jobs: 4. fragments (opt-in)
+    Jobs->>Repo: partitioned queries on the OOTB DAM index
+    Jobs->>Var: stage/fragments.ndjson.gz
 
     Queue->>Jobs: 5. analyse (no repository read)
-    Jobs->>Var: analysis.json.gz + summary.json
+    Jobs->>Var: read stage files, write analysis.json.gz + summary.json
+    Jobs->>Queue: add audit/report
 
     Queue->>Jobs: 6. report (no repository read)
     Jobs->>Var: Technical-Audit.xlsx + Business-Summary.xlsx (POI streaming)
+    Jobs->>Queue: add audit/finalise
 
     Queue->>Jobs: 7. finalise
-    Jobs->>Var: status SUCCEEDED, delete stage files, release lock
-    Jobs->>Inbox: Notification to requester + business group, and to tech group (task ids stored on the run)
+    Jobs->>Var: status SUCCEEDED, counters, delete stage files, apply retention, release lock
+    Jobs->>Inbox: Notification task to requester + business group (summary link)
+    Jobs->>Inbox: Notification task to tech group (technical report link)
 
-    Biz->>Servlet: console run page / download summary (stored file)
+    Biz->>Servlet: open console run page / download summary (stored file)
     Tech->>Servlet: download technical report (stored file)
-
-    Note over Sched,Var: Daily: audit/housekeeping on the same queue (section 8)
 ```
 
-### 6.3 Steps in detail
+### 5.3 Steps in detail
 
-| # | Step (job topic) | Reads | Writes | AEM feature | Load | On failure / stop |
+| # | Step (job topic) | Reads | Writes | AEM feature | Load on Author | On failure / stop |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | **Trigger**: console "Run" or scheduled run | Request, settings, quota ledger | Run record `QUEUED` | Sling servlet (Author only), `JobManager.addJob`; Sling scheduled jobs (`JobBuilder.schedule()`) | ms | Invalid → the console never sends it (section 7); cap reached → 429 + next allowed time; nothing queued |
-| 1 | **Prepare** `audit/prepare` | Settings, run modes, quota ledger | Quota entry (atomic, 6.7), lock, frozen settings, `RUNNING` | Service user, `SlingSettingsService`, OSGi `AuditRunCap` | Tiny | Cap reached / lock held → `REJECTED` + Inbox notification |
-| 2 | **Components** `audit/components` | `/apps/<project>/components` | `stage/components.json.gz` | `ComponentManager`, JCR; reuses Inventory's scanner | Small (code image) | Retry this stage |
-| 3 | **Content** `audit/content` | Index results only (section 9.2): resource types used and their counts (facets), the nodes of each resource type, template and fragment references; page list; each page's `jcr:content` **node** (not its subtree); templates and policies under `/conf` | `stage/usage.ndjson.gz`, `stage/pages.ndjson.gz` + checkpoint | Oak queries on the custom index and OOTB indexes, traversal forbidden; JDK MXBeans for back-off | **The heaviest step**, but reads index hits instead of whole content trees; rate-limited, batched, lowest priority | Retry resumes from the checkpoint; stop → `STOPPED` + notification |
-| 5 | **Analyse** `audit/analyse` | Stage files only | `analysis.json.gz`, `summary.json` | Pure Java, Gson | CPU only | Retry |
-| 6 | **Report** `audit/report` | Analysis, summary, previous summary (trend) | Two `.xlsx` | Apache POI SXSSF (shipped with AEM) | CPU + temp disk | Retry; POI missing → CSV + Markdown |
-| 7 | **Finalise + notify** `audit/finalise` | Run record | `SUCCEEDED`, stage files deleted, lock released, Inbox tasks (ids kept on the run) | `TaskManager` Notification (verified on the Cloud SDK) | Tiny | Retry; notification fallbacks per ARCHITECTURE.md 5.4 |
-| 8 | **Consume** | Stored run record and files | none | Granite UI console; download servlet checks the reader group and streams | One file | n/a |
-| 9 | **Housekeeping** `audit/housekeeping` (daily) | Known paths only | Deletes expired data | Sling scheduled job (section 8) | Tiny, capped | Next day |
+| 0 | **Trigger**: console "Run" (POST) or scheduled | Request + settings + quota ledger | Run record `QUEUED` | Sling servlet (Author-only), `JobManager.addJob`; **Sling scheduled jobs** `JobBuilder.schedule().cron(...)` for recurring runs | Milliseconds | Invalid request rejected with the reason; **run cap reached → HTTP 429 with the next allowed time** (a courtesy check only, see 5.7); nothing queued |
+| 1 | **Prepare** `audit/prepare` | Settings, run modes, roots, quota ledger | **Quota ledger entry** (atomic, 5.7), lock node, frozen copy of settings/benchmarks in the run, status `RUNNING` | Service user (repoinit), `SlingSettingsService`, OSGi config `AuditRunCap` | Tiny | **Cap reached** or another run holds the lock: this run ends `REJECTED` and the requester is notified with the next allowed time |
+| 2 | **Components** `audit/components` | `/apps/<project>/components` incl. `cq:dialog` and `nt:file` children | `stage/components.json.gz` | `ComponentManager`, JCR API; reuses Inventory's scanner | Small (`/apps` only) | Retry this stage |
+| 3 | **Content walk** `audit/content` | `cq:Page` tree under the project's content roots, `jcr:content` only; templates and policies under `/conf`; XFs under `/content/experience-fragments` | `stage/pages.ndjson.gz` + checkpoint (last page path) | JCR tree walk (no query, no index); JDK MXBeans for back-off | **The only heavy step**: rate-limited, batched, paused, lowest priority | Retry **resumes from the checkpoint**; stop ends `STOPPED` and notifies |
+| 4 | **Fragments** `audit/fragments` (opt-in) | Content Fragments by folder | `stage/fragments.ndjson.gz` | `QueryBuilder`/JCR-SQL2 on the OOTB DAM index, partitioned so each query stays under 100,000 nodes | Medium, opt-in | Retry this stage |
+| 5 | **Analyse** `audit/analyse` | Stage files only | `analysis.json.gz` (technical), `summary.json` (business) | none (pure Java, Gson) | CPU only, **no repository read** | Retry; pure function of stored input |
+| 6 | **Report** `audit/report` | `analysis.json.gz`, `summary.json`, previous run's `summary.json` (trend) | `Technical-Audit-*.xlsx`, `Business-Summary-*.xlsx` | Apache POI SXSSF (bundle shipped with AEM) | CPU + temp disk, **no repository read** | Retry; POI missing → CSV + Markdown zip |
+| 7 | **Finalise** `audit/finalise` | Run record | Status `SUCCEEDED`, counters, stage files deleted, old runs deleted beyond retention, lock released | JCR writes in one save | Tiny | Retry |
+| 8 | **Notify** (inside 7) | Group settings | Inbox tasks | `TaskManager` Notification task (verified on the Cloud SDK), payload = run page | Tiny | Fallback order from ARCHITECTURE.md 5.4 (default task, then workflow) |
+| 9 | **Consume** | Stored run record and files | none | Granite UI console page; download servlet checks the reader group and streams the file | Reads one file | n/a |
+| 10 | **Housekeeping** `audit/purge` (weekly) | Run folders | Deletes expired runs, clears stale locks of dead runs | Sling scheduled job | Tiny | Next week |
 
-### 6.4 Job queue
+### 5.4 Job queue and stage chaining
 
-OSGi factory config `org.apache.sling.event.jobs.QueueConfiguration~dept-addons-audit`, **only in `config.author`**:
-`queue.topics=dept/addons/audit/*`, `queue.type=ORDERED`, `queue.maxparallel=1`, `queue.priority=MIN`,
-`queue.retries=3`, `queue.retrydelay=60000`, `queue.keepJobs=false`. The ordered queue runs one stage at a time
-(housekeeping included, so it never overlaps a run); the lock node also guarantees one run across Author pods.
-States: `QUEUED → RUNNING (stage n of 6) → SUCCEEDED | FAILED | STOPPED | REJECTED`; progress mirrored on the run record
-so the console never asks the job engine. Stop: `JobManager.stopJobById`, effective at the next batch.
+- OSGi factory config `org.apache.sling.event.jobs.QueueConfiguration~dept-addons-audit` (in `config.author` only):
+  `queue.topics=dept/addons/audit/*`, `queue.type=ORDERED`, `queue.maxparallel=1`, `queue.priority=MIN`,
+  `queue.retries=3`, `queue.retrydelay=60000`. The ordered queue keeps one stage at a time; the lock node in `/var` also
+  guarantees one run at a time across several Author pods.
+- The run's state machine, stored on the run record: `QUEUED → RUNNING (stage n of 7) → SUCCEEDED | FAILED | STOPPED |
+  REJECTED`. Progress per stage through `JobExecutionContext.initProgress/incrementProgress`, mirrored on the run record
+  so the console never has to ask the job engine.
+- Stop: console "Stop" → `JobManager.stopJobById` on the current stage job; the stage stops at the next batch, the run
+  ends `STOPPED`, the lock is released and the requester is notified.
 
-### 6.5 Run folder (the contract between stages)
+### 5.5 Run folder (the contract between stages)
 
 ```
-/var/dept-addons/audit/
-    quota                                   run-cap ledger (6.7)
-    lock                                    held by the running run
-    runs/<project>/<runId>/                 run record: status, stage, requestedBy, options, times, counters, task ids
-        settings.json                       frozen settings and benchmarks of this run
-        stage/components.json.gz            deleted on success
-        stage/usage.ndjson.gz + checkpoint  deleted on success
-        stage/pages.ndjson.gz               deleted on success
-        analysis.json.gz                    technical result (re-render a report without reading AEM again)
-        summary.json                        business metrics (trend for the next run)
-        Technical-Audit-<project>-<date>.xlsx
-        Business-Summary-<project>-<date>.xlsx
+/var/dept-addons/audit/<project>/<runId>/          run record: status, stage, requestedBy, options, times, counters
+    settings.json                                  frozen copy of settings and benchmarks used by this run
+    stage/components.json.gz                       deleted on success
+    stage/pages.ndjson.gz  + checkpoint            deleted on success
+    stage/fragments.ndjson.gz                      opt-in, deleted on success
+    analysis.json.gz                               technical result (kept: re-render a report without re-reading AEM)
+    summary.json                                   business metrics (kept: trend for the next run)
+    Technical-Audit-<project>-<date>.xlsx
+    Business-Summary-<project>-<date>.xlsx
+/var/dept-addons/audit/lock                        held by the running run
 ```
 
-Plain files in `/var`, **not the DAM**: no asset processing, renditions or metadata workflows, never replicated.
+Stored as plain `nt:file` in `/var`, **not the DAM**, so no asset processing, renditions or metadata workflows run.
 
-### 6.6 AEM back-end features used, and deliberately not used
+### 5.6 AEM back-end features used, and those deliberately not used
 
 | Feature | Use |
 | --- | --- |
 | Sling Jobs (`JobManager`, `JobExecutor`, queue config) | All processing, stage chaining, retries, progress, stop |
-| Sling scheduled jobs | Scheduled audits in an off-peak window; daily housekeeping |
-| Granite `TaskManager` Notification | "Your audit is ready / was refused" |
-| Service user + repoinit (Author only) | Least-privilege read and `/var` write |
-| Granite UI (Coral) console | Configure, run, status, Business Summary view, download |
+| Sling scheduled jobs | Recurring audits in an off-peak window; weekly purge. Persisted and cluster-aware, replaces our own cron code for this add-on |
+| Granite `TaskManager` Notification | "Your audit is ready" to the requester and the two groups |
+| Service user + repoinit | Least-privilege read and `/var` write |
+| Granite UI (Coral) console | Configure, run, watch status, read the Business Summary, download |
 | Apache POI (bundle in AEM) | Both Excel reports, streaming |
-| OSGi config per run mode | Run cap (fixed in git); kill switch, speed limit, max run time, housekeeping limits |
-| Custom Oak index `dept.componentAudit-custom-1` | Usage, templates, Experience Fragment references, resource types in use (section 9.2) |
-| OOTB Oak index `cqPageLucene` | Page lists (section 9.1) |
-| AEM Workflow | **Not used** for processing (heavier, meant for content approval); last notification fallback only |
-| DAM | **Not used** for reports |
-| Resource change listeners / real-time events | **Not used** |
-| Email (Day CQ Mail Service, `MessageGatewayService`) | Business Summary to readers without an AEM login (section 7.3); needs SMTP egress via Cloud Manager advanced networking per client |
+| OSGi config per run mode (`config.author.prod` / `.stage` / `.dev`) | **Run cap** (5.7): fixed values in git, changed only through a pipeline |
+| OSGi config with `$[env:...]` | Kill switch, rate limit, max run time per environment, no deployment needed to change |
+| AEM Workflow | **Not used** for processing: heavier, keeps its own history and is meant for content approval. Kept only as the last notification fallback |
+| Oak query / custom index | **Not used** for pages (tree walk instead); no new index. Only the opt-in CF step queries the OOTB DAM index |
+| DAM | **Not used** for reports (no asset processing) |
+| Resource change listeners / real-time events | **Not used**: nothing is real-time |
+| Email (Day CQ Mail Service) | **Optional** for business readers without an AEM login; needs SMTP egress through Cloud Manager advanced networking (decision 4) |
 
-### 6.7 Run cap per environment (enforced in the back end)
+### 5.7 Run cap per environment (enforced in the back end)
 
-The cap limits **frequency**; the lock limits **concurrency**. Together: one run at a time, and only a few per period.
+**Purpose.** Limit how often a full audit may run, so the heavy content walk happens at most a known number of times per
+period. The cap limits **frequency**; the lock (step 1) limits **concurrency** (never two runs at once). Together: one run
+at a time, and only a few per period.
 
-| Environment | Max runs | Rolling window | Config folder |
+**Values** (owner, 2026-11-26):
+
+| Environment | Max runs | Rolling window | Config folder in `ui.config` |
 | --- | --- | --- | --- |
-| Production | **1** | **72 h** | `config.author.prod` |
+| Production | **1** | **72 h** (1 in 3 days) | `config.author.prod` |
 | Stage | **5** | **24 h** | `config.author.stage` |
-| Dev / RDE | 5 (proposed) | 24 h | `config.author.dev` |
+| Dev / RDE | 5 (proposed, decision 10) | 24 h | `config.author.dev` |
 | No environment run mode (fallback) | **1** | **72 h** | `config.author` |
 
-OSGi config `com.dept.addons.core.audit.AuditRunCap` (`maxRuns`, `windowHours`), committed in git with **fixed values,
-not `$[env:...]` placeholders**: a change needs a code review and a pipeline. The fallback is the production value, so an
-unknown run mode **fails closed**.
+**OSGi config** `com.dept.addons.core.audit.AuditRunCap` (OSGi metatype, `configurationPolicy = REQUIRE`):
+`maxRuns` (int) and `windowHours` (int). Committed in git per run-mode folder with **fixed values, deliberately not
+`$[env:...]` placeholders**: a change needs a code review and a Cloud Manager pipeline, and cannot be made by editing an
+environment variable. The fallback is the production value, so a missing or unknown run mode **fails closed**.
 
-1. **Rolling window**, not calendar day.
-2. **Authoritative check in the `audit/prepare` job** (the servlet check is a courtesy). Jobs from the scheduler, retries,
-   replays after a restart or other code all pass through `prepare`; no later stage runs without a ledger entry.
-3. **Atomic across Author pods**: one ledger node, one multi-value property of `runId@startTime`; read, prune, check,
-   append, save in one save. Concurrent saves conflict in Oak; the loser ends `REJECTED`. No in-memory counter.
-4. **A started run counts whatever its outcome**; stage retries and `prepare` re-runs of the same `runId` count once; a
-   refused run does not count.
-5. **Scheduled runs use the same cap**; the console refuses a schedule that would exceed it.
-6. **Hard limits in code**: `maxRuns` 1-24, `windowHours` 1-720; anything else falls back to 1 in 72 h and logs an error.
-7. **Tamper resistance**: only the service user writes the ledger; repoinit denies `jcr:write` on
-   `/var/dept-addons/audit` to `everyone` and `administrators`; CRXDE Lite is not available on Stage and Production;
-   no override button in v1.
-8. **Clock**: server UTC of the pod running `prepare`.
+**Rules in code (cannot be bypassed from the UI, a request or a job):**
 
-Console: "Runs left: *n* of *max* in the last *h* hours; next run allowed at *time*". Tests with a fixed clock: window
-boundary, exactly `maxRuns`, retries not double counted, failed runs counted, invalid config falls back, concurrent save
-conflict rejects one run.
+1. **Rolling window, not calendar day.** A run is allowed only if fewer than `maxRuns` runs started in the last
+   `windowHours`. (A calendar day would allow 10 Stage runs within two hours around midnight.)
+2. **Enforced where the work starts, not only where it is requested.** The servlet check (step 0) is only for a fast,
+   friendly answer. The **authoritative check is in the `audit/prepare` job**, because jobs can also come from the
+   scheduler, a retry, a job replayed after a restart or another bundle calling `JobManager`. No stage after `prepare`
+   runs unless the run has a ledger entry.
+3. **Atomic across Author pods.** The ledger is one node, `/var/dept-addons/audit/quota`, with a multi-value property of
+   `runId@startTime` entries. The job reads it, drops entries older than the window, checks the count, appends its own
+   entry and saves, **in one save**. Two pods writing the same property at the same time cause an Oak commit conflict:
+   one save wins, the other fails and that run ends `REJECTED`. No in-memory counter, which would reset on restart and
+   differ between pods.
+4. **A started run counts, whatever its outcome.** Succeeded, failed, stopped: the load already happened. Retries of a
+   stage and re-runs of `prepare` for the same `runId` do not count twice (the entry is keyed by `runId`). A run rejected
+   by the cap does not count.
+5. **Scheduled runs use the same cap.** The console also refuses a schedule that would exceed it, but the job check stays
+   authoritative.
+6. **Hard limits in code**: `maxRuns` 1 to 24, `windowHours` 1 to 720. A value outside these, or an unreadable config,
+   falls back to 1 run in 72 h and logs an error.
+7. **Tamper resistance.** The ledger is written only by the audit service user. Repoinit denies `jcr:write` on
+   `/var/dept-addons/audit` to `everyone` and to `administrators`; CRXDE Lite is not available on Stage and Production on
+   Cloud Service. There is **no override button** in v1: changing the cap means changing the OSGi config in git.
+8. **Clock.** The server clock of the pod running `prepare`, stored as UTC.
 
-## 7. Admin console
+**What people see.** The console shows "Runs left: *n* of *max* in the last *h* hours; next run allowed at *time*" and
+greys out **Run** when none are left. A refused request gets HTTP 429 with `Retry-After`; a refused job sends an Inbox
+notification with the next allowed time.
 
-### 7.1 Layout (same as the Component Library Setup console)
+**Tests.** Unit tests with a fixed clock: boundary of the window, exactly `maxRuns`, retries not double counted, failed
+runs counted, invalid config falls back, concurrent save conflict rejects one run (two sessions on the mock repository).
 
-Tools > DEPT Addons > **Component Audit**, Author only. Same shell and components as the Inventory console: Coral tabs,
-plain-English labels, a one-line help text under every field, a `data-tip` tooltip with an example, sticky **Save** bar at
-the bottom, unsaved-changes warning, the same tokens and spacing. Settings stored at
-`/conf/dept-addons/component-audit/settings` through the same settings-store pattern as Inventory. Checked by browser
-screenshot at every phase, never only by mocks.
-
-### 7.2 Fields
-
-| Tab | Field | Help text (shown) | Validation in the console |
-| --- | --- | --- | --- |
-| Scope | Project | "The project whose components are audited." | Required; must have `/apps/<project>/components` with at least one component |
-| | Site content folders | "Pages under these folders are read. Filled from the project; change only if the site lives elsewhere." | 1-20 entries; each exists, is under `/content`, not under `/content/dam` or `/content/experience-fragments`; no duplicates or overlaps |
-| | Template folder | "Where the project's templates and policies live." | Exists; contains `settings/wcm/templates` |
-| | Include Experience Fragments | "Also report fragments and where they are used." + folder | Folder exists when on |
-| Reports | Technical Audit / Business Summary | "Which reports this run produces." | At least one ticked |
-| | Notify technical readers / business readers | "AEM group notified in the Inbox when the report is ready." | Group exists |
-| | Keep reports | "Keep the last N runs, and none older than D days." | N 1-20, D 7-365, whole numbers |
-| Benchmarks | Amber / Red per metric | "When this metric turns amber or red in the Business Summary." | Numbers in range (0-100 for %); amber before red in the metric's direction; "Reset to defaults" |
-| Schedule | Off / Every N days / Weekly on a day, at a time | "Runs automatically in a quiet hour." No cron typing | Must fit this environment's run cap; shows the next three run times |
-| Runs | Run now | Shows why it is disabled, if it is | Disabled while settings are unsaved or invalid, the cap is used up, a run is active or the add-on is switched off; confirmation during working hours |
-| | Runs list | Started, by, status in plain words, duration, pages read, two downloads, Stop | Read only |
-| | Environment (read only) | Runs left and next allowed time, speed limit, max run time, add-on on/off, storage used | Values come from OSGi; not editable here |
-
-### 7.3 Email to business readers
-
-- Console, **Reports** tab: "Email the Business Summary to" (addresses, one per line, 0-20, each a valid address;
-  help text: "For people without an AEM login."). Shown only when the environment's mail service is configured; otherwise
-  the field says so in plain words instead of failing later.
-- Sent in the **finalise** stage on Author through AEM's `MessageGatewayService` (Day CQ Mail Service): subject, the
-  headline metrics as an HTML table, and the Business Summary file attached (decision 2). The Technical Audit is never
-  emailed (technical readers use AEM).
-- Per client: SMTP host and credentials in the Day CQ Mail Service OSGi config with `$[env:...]` / `$[secret:...]`, and
-  SMTP egress through Cloud Manager advanced networking (port forwarding). Documented as a setup step.
-- A failed email never fails the run: the run stays `SUCCEEDED`, the run record says "email not delivered", the requester
-  gets an Inbox notification about it.
-
-### 7.4 Validation and errors
-
-- **One validator**, used by the console (live, while typing, through a `validate` endpoint as in Inventory, including
-  repository checks and look-alike suggestions) **and** by every back-end entry point. Save and Run stay disabled until
-  everything is valid, so a user never reaches a back-end refusal through the console.
-- A request that bypasses the console gets the **same plain message**, never a stack trace.
-- An unexpected server fault shows one friendly line ("Something went wrong on the server; nothing was changed.
-  Reference: *id*") and the details go to the log under that id.
-- Job outcomes are shown in plain words (`REJECTED` → "Not started: the limit of 1 run in 3 days is reached; next run
-  allowed on ...").
-
-## 8. Housekeeping (repository health)
-
-Everything the add-on stores, and what removes it:
-
-| Stored | Where | Kept | Removed by |
-| --- | --- | --- | --- |
-| Run record, reports, analysis, summary | `/var/dept-addons/audit/runs/<project>/<runId>` | Last N runs and at most D days (console) | Housekeeping |
-| Stage files | `.../<runId>/stage/` | Until the run succeeds; 24 h for failed or stopped runs | Finalise; housekeeping |
-| Quota ledger entries | `/var/dept-addons/audit/quota` | Length of the window | `prepare` prunes; housekeeping |
-| Lock | `/var/dept-addons/audit/lock` | While a run is active; stale after max run time + 1 h | Finalise; housekeeping |
-| Inbox notifications | Granite task storage, via `TaskManager` | 30 days | Housekeeping, **by the task ids stored on the run** (`TaskManager.deleteTask`), no search |
-| Sling job nodes | Sling's job storage | While queued or running | Sling itself (`queue.keepJobs=false`) |
-| Scheduled job definitions | Sling's scheduled-job storage | While a schedule is on | Console when the schedule is turned off; housekeeping removes orphans of our topics |
-| POI temp files | Pod's local temp disk | During the report step | `SXSSFWorkbook.dispose()`; housekeeping deletes leftovers with our prefix |
-| Settings | `/conf/dept-addons/component-audit/settings` | Permanent (configuration) | Not purged |
-
-**Housekeeping job** `audit/housekeeping`: Sling scheduled job, daily at an off-peak time (OSGi, default 03:30), on the
-same ordered queue (never overlaps a run), Author only. Reads **only known paths** (no queries), deletes in batches of
-100 nodes per save with a pause, at most 2,000 nodes per day (the rest the next day), logs what it removed, and records
-storage used per project for the console. A warning shows in the console when the add-on's storage passes a limit
-(OSGi, default 200 MB).
-
-## 9. Indexes and Publish isolation (VERY STRICT)
-
-**Owner decisions, 2026-11-27:** the audit uses **custom Oak indexes**; Component Inventory's existing index is **kept**.
-
-### 9.1 Every query is index-backed
-
-Every query carries `OPTION(TRAVERSAL FAIL)`, so Oak **refuses** to run it instead of traversing; results are partitioned
-by sub-folder so no query reads more than 100,000 nodes (a query that hits the limit is split). A unit test fails the
-build if any query in the audit package lacks the option. Phase A records the `explain` plan of every query on the local
-SDK. Anything that is not a query is a direct read of a known path (`/apps` components, a page's `jcr:content` node,
-`/conf` templates and policies, `/var` run data).
-
-| Need | Query (JCR-SQL2, all with `OPTION(TRAVERSAL FAIL)`) | Index |
-| --- | --- | --- |
-| Resource types used under a site, with counts | `SELECT [rep:facet(sling:resourceType)] FROM [nt:unstructured] AS n WHERE ISDESCENDANTNODE(n, $root) AND [sling:resourceType] IS NOT NULL` | custom (facets) |
-| Nodes of one resource type (usage, page map, unresolved types, legacy) | `... FROM [nt:unstructured] AS n WHERE ISDESCENDANTNODE(n, $root) AND n.[sling:resourceType] = $rt` | custom |
-| Pages per template | `... FROM [cq:PageContent] AS c WHERE ISDESCENDANTNODE(c, $root) AND c.[cq:template] = $template` | custom |
-| Experience Fragment references | `... FROM [nt:unstructured] AS n WHERE ISDESCENDANTNODE(n, $root) AND n.[fragmentVariationPath] IS NOT NULL` | custom |
-| Pages of a site; XF pages | `SELECT [jcr:path] FROM [cq:Page] AS p WHERE ISDESCENDANTNODE(p, $root)` | OOTB `cqPageLucene` (50,135 pages in 183 ms measured) |
-
-With the index the audit **no longer reads whole `jcr:content` subtrees**: the page-to-component map is built from index
-hits (the page is the path before `/jcr:content`), and only each page's `jcr:content` node is read for its properties
-(published, last modified, live copy, language). Far fewer reads on Author than the tree walk.
-
-### 9.2 The index
-
-**A separate audit index** (owner, 2026-11-27): `dept.componentAudit-custom-1`, next to Inventory's untouched
-`dept.componentUsage-custom-1`. The two add-ons stay independent (either can ship, change or be removed alone). Cost,
-accepted by the owner: `sling:resourceType` under `/content` is indexed by both, so that part of the indexing work is
-done twice on Author and on Publish.
-
-| Setting | Value | Why |
-| --- | --- | --- |
-| `type`, `compatVersion` | `lucene`, `2` | Cloud Service requirements |
-| `async` | `[async]` only, **no `nrt`/`sync`** | Background lane only, no per-save work, no near-real-time copies on each pod |
-| `includedPaths` = `queryPaths` | `[/content]` | Must match (Adobe skill: a mismatch silently returns fewer results) |
-| `excludedPaths` | `[/content/dam]` | The DAM is the largest tree and holds none of these properties; keeps the index small on both tiers |
-| Index rules | `nt:unstructured`: `sling:resourceType` (property index, `facets=true`), `fragmentVariationPath`; `cq:PageContent`: `cq:template` | Every query names the node type, as the rules require |
-| Every property | `analyzed=false`, `propertyIndex=true`, no `nodeScopeIndex`, no aggregates, no full text | Exact lookups only; smallest possible index |
-| Facets | `secure=insecure` (`statistical` if security asks) | Only the service user runs facet queries; avoids an ACL check per hit |
-
-**To verify in phase A:** that the facet query returns correct counts (Adobe's skill warns facets are strict about
-node-type scoping), that Oak picks the audit index (not Inventory's) for the audit queries, and the index size on the local SDK.
-
-### 9.3 What this means for Publish (accepted by the owner)
-
-On AEM as a Cloud Service, index definitions are deployed to **both Author and Publish**; there is no Author-only index.
-So, with this decision:
-
-- **No audit code ever runs on Publish** (9.4).
-- **Oak itself maintains the index on Publish**: the async indexer updates the few indexed properties when a page is
-  replicated. This is Oak's own background work, not audit processing; it already happens today for Inventory's index,
-  and the audit index adds a second, similar one. The initial build happens during the Cloud Manager deployment, **before** the
-  blue-green switch, so serving is not affected.
-- The settings in 9.2 (async only, DAM excluded, exact-match fields, no full text) keep that work as small as it can be.
-
-### 9.4 No audit processing on Publish: the guards
-
-1. **Every OSGi config of the add-on lives only in `config.author*`** and every component uses
-   `configurationPolicy = REQUIRE`: servlets, jobs, scheduler, housekeeping, queue config are not registered on Publish.
-2. **Run-mode guard in every entry point** (`RunModes.isAuthor`): if one were ever active on Publish it logs and does
-   nothing.
-3. **Service user and its mapping only on Author**.
-4. **Nothing replicated** (`/var` data is never activated; no `Replicator` use in the audit package), **no Dispatcher
-   rule**, console and servlets not reachable through the Dispatcher.
-5. **Build-time test**: fails the build if an audit PID appears outside `config.author*`, if the audit code references
-   `Replicator`, or if any `_oak_index` definition other than the two approved ones appears or breaks a rule in 9.2
-   (`async` not `[async]`, analysed property, full text, `includedPaths` ≠ `queryPaths`, `compatVersion` not 2).
-6. **Author-side indexing of the reports**: AEM's OOTB full-text index is expected to exclude `/var`, so report binaries
-   are not text-extracted; **to verify in phase A**.
-
-## 10. Performance: zero-impact design
+## 6. Performance: zero-impact design
 
 | Risk on AEMaaCS Author | Mitigation |
 | --- | --- |
-| Queries traversing or reading > 100,000 nodes | Only the queries in 9.1, all indexed, traversal forbidden, partitioned |
-| Reading content evicts hot author data from the node-store cache | Index hits instead of whole content trees; one `jcr:content` node per page; rate limit, batches with pauses |
-| Competing with authors | One thread, minimum priority; back-off on JVM load or heap; off-peak schedule; confirmation for "Run now" in working hours |
-| Frequency | Run cap per environment (6.7) |
-| Long runs vs deployments / pod replacement | Per-stage retry with checkpoint; max run time; stop between batches |
-| Heap | Compact structures; stage data streamed to gzip files; POI streaming (100k rows in 0.8 s measured) |
-| Repository growth | Housekeeping (section 8) |
-| Misbehaving at a client | Kill switch per environment |
-| Publish | No audit code (9.4); Oak maintains one lean audit index (9.3) |
+| Oak aborts queries that read > 100,000 nodes | No content queries; one tree walk (measured 50,135 pages / 2.65 M nodes in 4.7 s on the local SDK); no new Oak index |
+| Walking content evicts hot author data from the node-store cache (Cloud Author uses a remote store) | Rate limit on nodes per second, batches with pauses, `jcr:content` only, needed properties only, never into child pages from `jcr:content` |
+| Competing with authors | Single thread at minimum priority; back-off when JVM load or heap is above the limit; off-peak schedule; "Run now" in working hours asks for confirmation |
+| Long runs vs deployments / pod replacement | Per-stage retry with checkpoint resume; max run time; stop between batches |
+| Heap | Compact structures; stage data streamed to gzip files, not kept in memory between stages; POI streaming (100k rows in 0.8 s measured) |
+| Writes | Only stage files, two reports and a run record per run, in `/var` |
+| Misbehaving at a client | Kill switch per environment; running stage stops at the next batch |
+| Publish | Nothing registered there (`config.author` only, run-mode guard); no Dispatcher change |
 
-**Proof (acceptance):** local SDK, then a client Dev environment on Cloud Service, the audit running while a script loads
-the Author; Author p95 response time stays within an agreed margin (proposed +10%). The real speed on a Cloud Author is
-unknown until measured there; that sets the default speed limit. Then Stage, then Prod. **Incremental runs** (re-read
-only pages whose `cq:lastModified` changed, full run weekly) are a later optimisation.
+Faster later without more load: **incremental runs** (re-read only pages whose `cq:lastModified` changed; full run weekly
+because programmatic writes do not always set the date).
 
-## 11. Out of scope
+**Proof (acceptance):** on the local SDK and then a client Dev environment on Cloud Service, run the audit while a script
+loads the Author (page editor, Sites console, search); Author p95 response time stays within an agreed margin of the
+baseline (proposed +10%). The real per-node speed on a Cloud Author is unknown until measured there; that measurement sets
+the default rate limit. Then Stage, then Prod.
 
-AEM 6.5 / AMS; any audit code on Publish or the Dispatcher; content-package or offline input; Sling
-Model detection; Content Fragments and their models (owner, 2026-11-27: not in v1); duplicate detection for templates and XFs; SEO, accessibility or page performance audits; automatic
-fixes.
+## 7. Out of scope
 
-## 12. Phases
+AEM 6.5 / AMS; anything on Publish or the Dispatcher; content-package or offline input; Sling Model detection; duplicate
+detection for templates, XFs and CFs; SEO, accessibility or page performance audits; automatic fixes.
+
+## 8. Phases
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| A | Branch; queue config; run record and states; lock; run cap and ledger; kill switch; stage chaining with empty stages; Inbox notification; housekeeping job; Publish guards and build-time test; console shell (tabs, Save bar, validator, Runs tab); audit index + `explain` of every query + facet check; `/var` full-text check | An empty run goes QUEUED → SUCCEEDED on the local SDK, notification arrives, stop / restart / cap / kill switch proven, nothing registered on Publish, console screenshot checked |
-| B | Components stage and analysis (classification, dialogs; duplicates if kept) | Matches the oracle |
-| C | Content stage: throttled read with checkpoint, usage, pages, templates, XFs, unresolved | Matches the oracle on one real project |
-| D | Technical Audit workbook + CSV fallback | Report downloaded and opened |
-| E | Business Summary workbook + console view, site matrix, health scores, trend | Owner reviews it with an account/PM user |
-| F | Load proof (local + client Dev); email delivery; schedules; incremental runs | Footprint within margin; owner sign-off |
+| A | Branch, queue config, run record + state machine, lock, **run cap + quota ledger**, kill switch, stage chaining with empty stages, Inbox notification, console run list | An empty run goes QUEUED → SUCCEEDED on the local SDK, notification arrives, stop/restart/kill switch proven, console screenshot checked |
+| B | Stage 2 components + analysis of components, duplicates, cross-site reuse | Matches the oracle |
+| C | Stage 3 throttled walk with checkpoint, usage, pages, templates, XFs, unresolved | `overall` matches the oracle on one real project |
+| D | Technical Audit workbook + CSV fallback, recommendations | Report downloaded and opened |
+| E | Business Summary workbook + console view, site matrix, health scores, trend, top actions | Owner reviews it with an account/PM user |
+| F | Load proof (local + client Dev), CF opt-in, scheduled runs, purge, incremental runs | Footprint within margin; owner sign-off |
 
-## 13. Decisions
+## 9. Decisions for discussion
 
-**Decided (owner, 2026-11-27):** duplicates kept; Recommendations sheet dropped, one action sentence per metric; custom
-indexes used, as a **separate** audit index next to Inventory's (kept); Business Summary to AEM users **and by email**;
-usage counts **all Author pages** with a "published" column and filter; **Content Fragments not in v1**.
-
-**Open:**
-1. Stage-per-job chaining with checkpoint resume (recommended).
-2. Email: attach the Business Summary file (recommended, readers have no login) or headline metrics in the body only.
-3. Business Summary format: Excel + console view (recommended); PDF later if needed.
-4. Acceptance margin for Author response time (proposed p95 within +10%).
-5. Run cap: Dev/RDE values (proposed 5 per 24 h); cap per environment (recommended) or per project; failed runs count
-   (recommended).
-6. Housekeeping defaults: keep last 10 runs / 90 days, notifications 30 days, storage warning at 200 MB.
+1. Stage-per-job chaining with checkpoint resume (recommended) or one job per run that restarts from scratch.
+2. Reports in `/var` (recommended) or the DAM.
+3. Who receives what: requester + `dept-addons-audit-business` (summary) + `dept-addons-audit-tech` (technical).
+4. Business readers without an AEM login: give them AEM accounts in the business group, or add email (needs SMTP
+   egress set up per client).
+5. Business Summary format: Excel + console view (recommended); PDF later if needed.
+6. Usage counts all Author pages with "published" as a column and filter (recommended), or published pages only.
+7. Duplicates included (recommended); Content Fragments opt-in (recommended).
+8. Acceptance margin for Author response time during a run (proposed p95 within +10%).
+9. Default benchmarks (4.1) and retention (last 10 runs per project).
+10. Run cap (5.7): Dev/RDE values (proposed 5 per 24 h); whether the cap is **per environment** (recommended: the load
+    is on the one Author) or per project; whether failed runs count (recommended: yes); no emergency override in v1.
