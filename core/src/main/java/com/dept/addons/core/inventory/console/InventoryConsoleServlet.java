@@ -109,7 +109,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     public @interface Config {
         @AttributeDefinition(name = "Minutes between manual refreshes",
                 description = "Refresh now is accepted at most once in this time, to protect the performance of the server. Default 180 (3 hours). "
-                        + "A text, so an environment variable placeholder can fill it. 0 means no limit and is for local development only. "
+                        + "0 means no limit and is for local development only. "
                         + "The automatic refresh is not affected.")
         String manualRefreshMinutes() default "180";
     }

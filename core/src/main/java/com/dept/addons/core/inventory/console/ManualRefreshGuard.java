@@ -22,8 +22,8 @@ public final class ManualRefreshGuard {
     }
 
     /**
-     * The configured minimum number of minutes between two manual refreshes. A value that is empty, not a number, still an
-     * unresolved placeholder or negative means the default, so a typo can never switch the guard off. Zero means no limit and is
+     * The configured minimum number of minutes between two manual refreshes. A value that is empty, not a number or
+     * negative means the default, so a typo can never switch the guard off. Zero means no limit and is
      * for local development only; the servlet says so in the log. Longer than a week is cut to a week.
      */
     public static int parseMinutes(String text) {

@@ -20,8 +20,7 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 /**
  * Lets the library pages be cached for a long time (the owner's choice: 25 hours, as README and image changes are rare), without
  * a Dispatcher rule: the application states the lifetime in the response and the CDN and Dispatcher follow it. Publish only (it
- * needs the configuration that exists only under {@code config.publish}); Author pages are never cached. The lifetime comes from
- * an OSGi configuration that takes it from an environment variable, so an environment can change it without a deployment.
+ * needs the configuration that exists only under {@code config.publish}); Author pages are never cached. The lifetime is an OSGi configuration.
  */
 @Component(service = Filter.class, configurationPolicy = ConfigurationPolicy.REQUIRE, property = {
         "sling.filter.scope=REQUEST"
@@ -35,7 +34,7 @@ public class CacheHeaderFilter implements Filter {
     @ObjectClassDefinition(name = "DEPT Addons - Component Library cache lifetime",
             description = "How long the component library pages may be cached, in seconds. Publish only.")
     public @interface Config {
-        @AttributeDefinition(name = "Lifetime in seconds", description = "Default 90000 (25 hours). A text, so an environment variable placeholder can fill it.")
+        @AttributeDefinition(name = "Lifetime in seconds", description = "Default 90000 (25 hours). 0 switches the header off.")
         String maxAgeSeconds() default "90000";
     }
 

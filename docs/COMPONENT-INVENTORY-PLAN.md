@@ -1,5 +1,7 @@
 # Component Inventory: confirmed plan
 
+In this AEM 6.5 repository, the settings that this plan fills from an environment variable are plain OSGi values.
+
 Status: **confirmed by the owner on 2026-11-22.** Where this file and [ARCHITECTURE.md](ARCHITECTURE.md) disagree, this file
 wins; section 9 lists the places that were reconciled. Statements are **Decided** (owner), **Verified** (checked, with the
 evidence in the PHASE0 files) or **To verify** (the walking skeleton must prove it).

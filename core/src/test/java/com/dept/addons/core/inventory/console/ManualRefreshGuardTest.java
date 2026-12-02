@@ -27,7 +27,6 @@ class ManualRefreshGuardTest {
         assertEquals(180, ManualRefreshGuard.parseMinutes(""));
         assertEquals(180, ManualRefreshGuard.parseMinutes("   "));
         assertEquals(180, ManualRefreshGuard.parseMinutes("three hours"));
-        assertEquals(180, ManualRefreshGuard.parseMinutes("$[env:DEPT_LIBRARY_MANUAL_REFRESH_MINUTES;default=180]"), "a placeholder the platform did not fill in");
         assertEquals(180, ManualRefreshGuard.parseMinutes("-5"));
         assertEquals(180, ManualRefreshGuard.parseMinutes("1.5"));
     }

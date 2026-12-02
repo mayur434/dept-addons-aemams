@@ -104,8 +104,8 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Cloud Manager's own build checks, run locally. Only meaningful for AEM as a Cloud Service: the AEM 6.5 repository
-                 sets aem.api.analyse.skip to true in the platform lines of the root pom, so this file is identical in both. -->
+            <!-- The code analyser checks AEM as a Cloud Service only. This repository skips it: aem.api.analyse.skip is true in
+                 the platform lines of the root pom. -->
             <plugin>
                 <groupId>com.adobe.aem</groupId>
                 <artifactId>aemanalyser-maven-plugin</artifactId>

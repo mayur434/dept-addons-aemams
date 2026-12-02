@@ -39,13 +39,11 @@ Defaults are in the root `pom.xml` (`aem.host`, `aem.port`, `aem.publish.host`, 
 
 ## Component Audit after installing
 
-The same sources serve AEM as a Cloud Service and AEM 6.5 LTS. Classic AEM 6.5 (not LTS) has not been run. The audit is
-**off** after installation.
+This repository serves AEM 6.5 and AEM 6.5 LTS. Classic AEM 6.5 (not LTS) has not been run. The audit is **off** after
+installation.
 
-1. Switch it on per environment: on Cloud Service with the Cloud Manager variable `DEPT_ADDONS_AUDIT_ENABLED=true`; on 6.5
-   with the same environment variable for the Author's Java process, or `enabled=true` in the OSGi configuration
-   `com.dept.addons.core.audit.AuditStatus` (kept in the project's own package, in a more specific run-mode folder). A local
-   Cloud SDK reads the variable from the shell that starts it.
+1. Switch it on per environment with `enabled=true` in the OSGi configuration `com.dept.addons.core.audit.AuditStatus`
+   (kept in the project's own package, in a more specific run-mode folder, or set in the Web Console).
 2. In **Tools > Workflow > Models**, open **DEPT Addons - Component Audit paused** and **DEPT Addons - Component Audit email**
    and press **Sync**, once per environment.
 3. Add people to `dept-addons-audit-admins`, `-tech` or `-business`; admins also need read access to the code and content of
@@ -53,9 +51,9 @@ The same sources serve AEM as a Cloud Service and AEM 6.5 LTS. Classic AEM 6.5 (
 4. Email, optional: configure the Day CQ Mail Service, and set `email.enabled` and `email.allowedDomains` in
    `com.dept.addons.core.audit.mail.EmailSetup`.
 
-Run limits and scheduling hours come from the run mode; the time zone is Asia/Kolkata unless `DEPT_ADDONS_AUDIT_TIMEZONE` or
-the OSGi configuration names another. Details:
-[Component Audit documentation](../website/docs/component-audit/administration.md) and
+Run limits and scheduling hours come from the run mode; the time zone is Asia/Kolkata unless the OSGi configuration
+`AuditScheduleRules` names another. Details:
+[Component Audit documentation](https://mayur434.github.io/dept-addons-aemaacs/component-audit/administration/) and
 [COMPONENT-AUDIT-SCOPE.md](COMPONENT-AUDIT-SCOPE.md) sections 17 to 19.
 
 ## Minimum platform versions
@@ -80,7 +78,7 @@ and give it a real user: the shipped placeholder user makes activation fail sile
 ## Tests
 
 Unit tests use the wcm.io AEM Mocks and Mockito, the stack of the AEM project archetype. Test classes compile at Java 11 (the mocks are
-Java 11 class files); the shipped code stays at Java 8. Cloud Manager builds with the Java version in `.cloudmanager/java-version`.
+Java 11 class files); the shipped code stays at Java 8. The Java version for a Cloud Manager build is in `.cloudmanager/java-version`.
 Apache POI is a test-only dependency: at run time AEM provides it, and the bundle's import of it is optional.
 
 The browser script (`ui.apps/.../clientlibs/site/js/site.js`) has no test in the Maven build. It was checked with `node --check` and a

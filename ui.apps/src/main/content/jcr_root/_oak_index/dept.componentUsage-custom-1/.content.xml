@@ -3,7 +3,7 @@
   Lucene index behind "where used": pages are found by an exact lookup of sling:resourceType under /content (UsageCollector).
   Without it Oak traverses the content tree, and AEM as a Cloud Service aborts a query that reads more than 100,000 nodes.
 
-  Shipped in ui.apps, the code package: Cloud Manager installs and builds index definitions before the blue-green switch.
+  Shipped in ui.apps, the code package.
   FileVault stores /oak:index in a folder called _oak_index. The property is NOT analysed: an analysed property is tokenised
   and does not serve equality lookups (the extension's first index, -custom-1, had exactly that fault and was replaced).
 

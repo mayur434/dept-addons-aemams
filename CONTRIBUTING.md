@@ -83,7 +83,6 @@ A change both platforms need is copied over by whoever looks after both. This is
    ```
 2. Build and test there: `tools/verify.sh`. Code that compiles on one platform only (for example `Task.getUUId()`, which
    6.5 does not have) fails here. The compatibility rules are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 4.
-3. To see whether the two have drifted apart: `tools/verify.sh --parity ../<other repository>`.
 
 ## Before you push
 
@@ -94,9 +93,10 @@ tools/verify.sh --matrix   # also compile against the other API versions (CI run
 
 ## Documentation
 
-The user and developer documentation of both add-ons is the site in [website/](website/README.md). Change an add-on's pages
-in the same pull request as its behaviour, and keep published page addresses. The site is public: no client, project or
-person's name, local path or test data, only invented examples. Open points belong in [docs/BACKLOG.md](docs/BACKLOG.md).
+The user and developer documentation of both add-ons is one site: https://mayur434.github.io/dept-addons-aemaacs/. Its pages are kept in the
+`website/` folder of `dept-addons-aemaacs`, and a change to how an add-on behaves is described there. The site is public: no
+client, project or person's name, local path or test data, only invented examples. Open points belong in
+[docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Releasing
 
@@ -107,5 +107,4 @@ person's name, local path or test data, only invented examples. Open points belo
 
 One-time setup per repository: the repository variable `PUBLIC_REPO` (`owner/name` of the distribution
 repository) and the secret `PUBLIC_REPO_TOKEN` (a fine-grained token with *Contents: read and write* on that repository
-only). The CI parity job is optional and off unless the variable `SIBLING_REPO` and the secret `SIBLING_REPO_TOKEN` (read
-access to the other repository) are set.
+only).

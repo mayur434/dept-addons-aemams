@@ -25,7 +25,7 @@ class AuditSwitchTest {
     void onlyTheWordTrueTurnsItOn() {
         assertTrue(AuditStatus.isOn("true"));
         assertTrue(AuditStatus.isOn(" TRUE "));
-        for (String off : new String[] {null, "", "false", "yes", "1", "$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]"}) {
+        for (String off : new String[] {null, "", "false", "yes", "1"}) {
             assertFalse(AuditStatus.isOn(off), String.valueOf(off));
         }
     }

@@ -307,32 +307,16 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         body.put("enabled", Boolean.FALSE);
         body.put("roles", roles(access));
         if (access.admin) {
-            body.put("steps", steps(status.switchOnSteps()));
+            body.put("steps", steps());
         }
         return body;
     }
 
-    private static List<String> steps(AuditStatus.SwitchOnSteps how) {
-        String configuration = "set the OSGi configuration " + AuditStatus.CONFIGURATION + " with enabled = true "
-                + "(in your project's configuration package, or in the Web Console).";
-        switch (how) {
-            case CLOUD_MANAGER_VARIABLE:
-                return Arrays.asList(
-                        "In Cloud Manager, open your program, then Environments, then this environment, then Configuration.",
-                        "Add the variable " + AuditStatus.VARIABLE + " with the value true (type Variable, service Author).",
-                        "Save, and wait until Cloud Manager has finished updating the environment.",
-                        "Reload this page.");
-            case ENVIRONMENT_VARIABLE_OR_OSGI:
-                return Arrays.asList(
-                        "Either set the environment variable " + AuditStatus.VARIABLE + " to true for the Java process of this "
-                                + "Author and restart AEM,",
-                        "or " + configuration,
-                        "Reload this page.");
-            default:
-                return Arrays.asList(
-                        "This instance does not read environment variables into configurations, so " + configuration,
-                        "Reload this page.");
-        }
+    private static List<String> steps() {
+        return Arrays.asList(
+                "Set the OSGi configuration " + AuditStatus.CONFIGURATION + " with enabled = true (in your project's configuration "
+                        + "package, or in the Web Console).",
+                "Reload this page.");
     }
 
     private static Map<String, Object> describe(AuditPause.State pause) {

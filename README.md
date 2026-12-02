@@ -7,7 +7,7 @@
 Install, set up, run and develop both add-ons:
 [Component Library](https://mayur434.github.io/dept-addons-aemaacs/component-library/) and
 [Component Audit](https://mayur434.github.io/dept-addons-aemaacs/component-audit/). The pages are in
-[website/](website/README.md). One site covers both platforms; it is published from `dept-addons-aemaacs`.
+One site covers both platforms; its pages are kept in `dept-addons-aemaacs`.
 
 > **Status:** both add-ons below are built, not yet released. What has been verified is on each add-on's *What has been
 > checked* page of the documentation; what is open is in [docs/BACKLOG.md](docs/BACKLOG.md).
@@ -29,7 +29,7 @@ Each platform has its own repository. **Take the one for your AEM; you do not ne
 | AEM as a Cloud Service | [dept-addons-aemaacs](https://github.com/mayur434/dept-addons-aemaacs) | `aemaacs` | `com.adobe.aem:aem-sdk-api` |
 | AEM 6.5 and 6.5 LTS | [dept-addons-aemams](https://github.com/mayur434/dept-addons-aemams) | `aemams` | `com.adobe.aem:uber-jar:6.5.0:apis` |
 
-Both give the same add-ons. They are separate because the platforms export different API versions (for example
+Both give the same add-ons, and each stands on its own. They are separate because the platforms export different API versions (for example
 `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). A public distribution repository (name to be decided)
 is planned to receive the built packages from both.
 
@@ -41,7 +41,7 @@ project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). B
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, compatibility facts, runtime design, phases, open decisions.
 - Component Audit: [scope, technical workflow and what is built](docs/COMPONENT-AUDIT-SCOPE.md) (section 19 is the
-  current product). How to use it is in the [documentation](website/docs/component-audit/overview.md).
+  current product). How to use it is in the [documentation](https://mayur434.github.io/dept-addons-aemaacs/component-audit/overview/).
 - [docs/BACKLOG.md](docs/BACKLOG.md): open points of both add-ons.
 - [docs/BUILD-AND-INSTALL.md](docs/BUILD-AND-INSTALL.md): modules, build, install, prerequisites.
 - [docs/context.md](docs/context.md): how the retired VS Code extension implemented every feature (rules, report
@@ -57,7 +57,6 @@ Requires JDK 11 or newer and Maven 3.8 or newer. The bytecode is Java 8 because 
 ```bash
 tools/verify.sh                          # build and test
 tools/verify.sh --matrix                 # also compile against other API versions of this platform
-tools/verify.sh --parity ../<other-repo> # optional: compare with the other platform's repository
 ```
 
 ## Names

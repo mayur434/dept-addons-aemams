@@ -83,9 +83,9 @@ class AuditBuildGuardsTest {
     }
 
     @Test
-    void theAddOnShipsSwitchedOffAndTheEnvironmentTurnsItOn() throws IOException {
+    void theAddOnShipsSwitchedOff() throws IOException {
         JsonObject config = json("config.author/com.dept.addons.core.audit.AuditStatus.cfg.json");
-        assertEquals("$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]", config.get("enabled").getAsString());
+        assertEquals("false", config.get("enabled").getAsString());
     }
 
     @Test
@@ -515,24 +515,26 @@ class AuditBuildGuardsTest {
     }
 
     /**
-     * Not every AEM fills in $[env:...] (classic 6.5 does not), so each such setting must be one whose component stays safe
-     * when the text arrives as it is. A new placeholder belongs here, with its component's behaviour tested.
+     * AEM 6.5 has no environment variables in its configuration: settings are plain values. A placeholder, or a mention of
+     * an environment variable or Cloud Manager, belongs to the AEM as a Cloud Service repository only.
      */
     @Test
-    void everyEnvironmentPlaceholderStaysSafeWhenItIsNotFilledIn() throws IOException {
-        Set<String> known = new HashSet<String>(Arrays.asList(
-                "$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]", // off: AuditSwitchTest
-                "$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]", // default zone: AuditPlatformTest
-                "$[env:DEPT_LIBRARY_MANUAL_REFRESH_MINUTES;default=180]", // 180: ManualRefreshGuardTest
-                "$[env:DEPT_LIBRARY_MAX_AGE_SECONDS;default=90000]")); // default age: CacheHeaderFilterTest
-        Set<String> found = new HashSet<String>();
-        for (Path file : files(CONFIGS)) {
-            Matcher m = Pattern.compile("\\$\\[[^\\]]*\\]").matcher(read(file));
-            while (m.find()) {
-                found.add(m.group());
+    void nothingRefersToEnvironmentVariablesOrCloudManager() throws IOException {
+        List<Path> shipped = new ArrayList<Path>(files(CONFIGS));
+        shipped.addAll(files(Paths.get("src/main/java")));
+        shipped.addAll(files(Paths.get("src/main/resources")));
+        shipped.addAll(files(APPS));
+        for (Path file : shipped) {
+            String name = file.getFileName().toString();
+            if (name.endsWith(".png") || name.endsWith(".svg") || name.endsWith(".jpg") || name.endsWith(".ico")) {
+                continue;
+            }
+            String text = read(file).toLowerCase(java.util.Locale.ROOT);
+            for (String word : new String[] {"$[env:", "$[secret:", "$[prop:", "dept_addons_audit_", "dept_library_max_age",
+                "dept_library_manual", "environment variable", "cloud manager"}) {
+                assertFalse(text.contains(word), file + " mentions " + word);
             }
         }
-        assertEquals(known, found);
     }
 
     @Test
@@ -667,7 +669,7 @@ class AuditBuildGuardsTest {
         assertTrue(config.get("fromHour").getAsJsonPrimitive().isNumber(), folder + " must not use a placeholder for the hours");
         assertEquals(from, config.get("fromHour").getAsInt(), folder);
         assertEquals(until, config.get("untilHour").getAsInt(), folder);
-        assertEquals("$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]", config.get("timeZone").getAsString(), folder);
+        assertEquals("Asia/Kolkata", config.get("timeZone").getAsString(), folder);
     }
 
     @Test

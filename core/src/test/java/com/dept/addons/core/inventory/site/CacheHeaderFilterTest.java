@@ -57,12 +57,6 @@ class CacheHeaderFilterTest {
     }
 
     @Test
-    void anUnresolvedPlaceholderFallsBackToTheDefault() throws Exception {
-        filter("$[env:DEPT_LIBRARY_MAX_AGE_SECONDS;default=90000]").doFilter(request, response, chain);
-        verify(response).setHeader("Cache-Control", "max-age=90000, public");
-    }
-
-    @Test
     void otherPagesAreLeftAlone() throws Exception {
         when(resolver.isResourceType(content, CacheHeaderFilter.PAGE_RESOURCE_TYPE)).thenReturn(false);
         filter("90000").doFilter(request, response, chain);

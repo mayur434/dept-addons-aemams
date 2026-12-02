@@ -3,8 +3,8 @@
 Identical in both repositories. This is the record of running the finished add-on (not the Phase 0 probe) on a 6.5 LTS Author and
 Publish, with the checks that were run, what they found and what is still not proven. The earlier runtime proof is
 [PHASE0-AEMLTS.md](PHASE0-AEMLTS.md). Open points are in [BACKLOG.md](BACKLOG.md); the
-current state of both add-ons is on the *What has been checked* pages under [website/docs](../website/docs/validation.md)
-and [website/docs/component-audit](../website/docs/component-audit/validation.md).
+current state of both add-ons is on the *What has been checked* pages under [the documentation](https://mayur434.github.io/dept-addons-aemaacs/validation/)
+and [Component Audit](https://mayur434.github.io/dept-addons-aemaacs/component-audit/validation/).
 
 ## What was run
 
@@ -52,7 +52,7 @@ and [website/docs/component-audit](../website/docs/component-audit/validation.md
 
 ## Refresh now limit, checked on 6.5 and on the Cloud Service SDK (2026-11-28)
 
-Refresh now is accepted once every 3 hours (`manualRefreshMinutes`, from `DEPT_LIBRARY_MANUAL_REFRESH_MINUTES`). Checked live on both
+Refresh now is accepted once every 3 hours (`manualRefreshMinutes`). Checked live on both
 platforms, all passing: the first press accepted and a second refused with 429, `Retry-After` of about 3 hours and a message that says
 what the library already holds and when changes made now will appear (the next automatic refresh first when it comes earlier, and
 "the automatic refresh is off" when the schedule is off); eight presses at the same moment accepted exactly one and refused the other

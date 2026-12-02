@@ -2,7 +2,8 @@
 
 Status: **v6, phases A to F built and then changed by the owner**, 2026-11-30. **Section 19 describes the product as it is
 now** and applies over every earlier section, which is kept as history; after it, section 18 applies over the plan.
-Incremental runs are not built, and checks that need a client environment or a client review are open
+In this AEM 6.5 repository the environment variable and Cloud Manager parts (section 7.6 and where `$[env:...]` is
+mentioned) do not apply: its settings are plain OSGi values. Incremental runs are not built, and checks that need a client environment or a client review are open
 ([BACKLOG.md](BACKLOG.md)). Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md sections 2 and 5.4).
 Where this file and ARCHITECTURE.md disagree, this file wins.
 
@@ -1190,7 +1191,7 @@ Not built: incremental runs (section 10).
 
 ## 19. Owner changes 2026-11-30 (as built)
 
-These replace anything above that differs. User documentation: [website/docs/component-audit](../website/docs/component-audit/overview.md).
+These replace anything above that differs. User documentation: [the documentation](https://mayur434.github.io/dept-addons-aemaacs/component-audit/overview/).
 
 | Topic | Now | Replaces |
 | --- | --- | --- |
